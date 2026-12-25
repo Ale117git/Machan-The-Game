@@ -1,0 +1,23 @@
+MG.add({id:'cabo',nome:'Cabo de Guerra',cat:'Competição em duplas',team:true,goal:'Puxe a outra dupla além da linha central.',
+ rules:['Aperte quando o anel fechar no círculo.','Quanto mais preciso, mais força.','Os dois juntos ganham bônus de sincronia.','Só vale um aperto por batida.'],
+ pc:'Clique ou aperte Espaço no momento certo.',touch:'Toque em PUXAR quando o anel fechar.',time:45,BEAT:1.1,
+ buttons:[{k:'a',label:'PUXAR'}],
+ init(m){m.d={pos:0,vel:0,beat:0,q:[null,null,null,null],msg:{},sync:[0,0]}},
+ bot(m,p){const b=p.bot,n=m.d.beat+1;if(b.beat!==n){b.beat=n;b.at=n*this.BEAT+rnd(-.2,.2)*(1.2-p.skill*.8+p.dumb*.45)}if(m.t>=b.at){press(p,'a');b.at=1e9}},
+ update(m,dt){const d=m.d,B=this.BEAT;
+  m.players.forEach(p=>{if(!p.hit.a)return;const mt=m.t-(p.lag||0),n=Math.round(mt/B);if(n<1||(d.q[p.idx]&&d.q[p.idx].n===n))return;const off=mt-n*B,a=Math.abs(off);const v=a<.07?1:a<.14?.65:a<.25?.3:0;d.q[p.idx]={n,off,v};d.msg[p.idx]={s:v===1?'PERFEITO':v>.5?'BOM':v?'FRACO':'ERROU',t:m.t};sfx(v===1?'perfect':v?'tug':'miss')});
+  const n=Math.floor((m.t-.3-Math.max(...m.players.map(p=>p.lag||0)))/B);if(n>d.beat){d.beat=n;const f=[0,1].map(t=>{const q=m.players.filter(p=>p.team===t).map(p=>d.q[p.idx]).filter(x=>x&&x.n===n);let s=q.reduce((a,x)=>a+x.v,0);if(q.length===2&&q.every(x=>x.v>0)&&Math.abs(q[0].off-q[1].off)<.09){s*=1.5;d.sync[t]=m.t;popText(m,t?1100:500,250,'SINCRONIA!',TEAMCOL[t])}return s});
+   d.vel+=(f[1]-f[0])*13;if(Math.abs(f[1]-f[0])>.2){sfx('tug');m.shake=6}}
+  if(!d.tick||Math.floor(m.t/B)!==d.tick){d.tick=Math.floor(m.t/B);tone(600,600,0,.05,'square',.03)}
+  d.pos+=d.vel*dt*2.2;d.vel*=Math.pow(.12,dt);if(Math.abs(d.pos)>=100){d.pos=clamp(d.pos,-100,100);m.over=true}},
+ teamScore(m,t){return t?m.d.pos:-m.d.pos},
+ hud(m){return 'dupla'},result(m,p){return (p.team?m.d.pos:-m.d.pos)>0?'puxou mais':'foi puxado'},
+ draw(m,c){const d=m.d,t=m.age,off=d.pos*2.6,pull=Math.abs(((m.t/this.BEAT)%1)-.5);mgBack(c,'cabo',(g,P)=>{dith(g,0,0,500,190,['#4aa8e0','#74c0ea','#a8dcf0','#dff0e4']);hills(g,150,80,'#7fb6a8',20,.6);hills(g,168,50,'#5c9a5e',90,1);[[-22,64,0],[34,82,2],[404,78,1],[446,60,0],[84,92,3],[368,90,3]].forEach(a=>g.drawImage(treeSprite(a[2]),a[0],a[1]));const s=groundTex(500,135,(x,y)=>y>44+(nz(x*3,7)-.5)*14&&y<98+(nz(x*3,60)-.5)*14?9:0);g.drawImage(s,0,170);g.fillStyle='#4b2e18';g.beginPath();g.ellipse(250,240,38,12,0,0,7);g.fill();g.fillStyle='#6b432b';g.beginPath();g.ellipse(250,241,34,9,0,0,7);g.fill();P(248,196,4,70,'#fbf8ee')});
+  for(let i=0;i<16;i++){const x=F.x+34+i*62,b=BOTS[i%8],y=462-Math.abs(Math.sin(t*4+i*1.4))*8;if(Math.abs(x-800)>64)drawLook(c,x,y,2,b,'d',0,Math.floor(t*2+i)%3?'':'up')}c.fillStyle=INK;c.fillRect(F.x,450,F.w,20);c.fillStyle='#a8733f';c.fillRect(F.x,454,F.w,12);c.fillStyle='#cf9a60';c.fillRect(F.x,454,F.w,3);for(let i=0;i<17;i++){c.fillStyle=i%2?TEAMCOL[0]:TEAMCOL[1];poly(c,[[F.x+i*60,466],[F.x+i*60+44,466],[F.x+i*60+22,488]],i%2?TEAMCOL[0]:TEAMCOL[1])}
+  const seg=(w,col,dy)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(366+off,530+dy);c.quadraticCurveTo(800+off,530+pull*22+dy,1234+off,530+dy);c.stroke()};
+  const team=q=>m.players.filter(p=>p.team===q).forEach((p,i)=>{const x=(q?1030+i*140:570-i*140)+off,z=d.msg[p.idx],eff=z&&m.t-z.t<.35;shadowAt(c,x,590,44,11,.3);c.save();c.translate(x,590);c.rotate((q?1:-1)*(eff?.3:.13));hero(c,0,0,p,5.6,{noShadow:true,dir:q?'l':'r',walk:eff?1:0});c.restore();tx(c,p.n,x,614,22,p.color);if(z&&m.t-z.t<.6)tx(c,z.s,x,406,26,z.s==='ERROU'?'#ff6b6b':'#fff');if(eff)for(let k=0;k<3;k++){c.fillStyle='#cdeeff';c.fillRect(x+(q?40:-46)+k*(q?10:-10),458+k*14,6,10)}});
+  team(0);team(1);seg(20,INK,0);seg(13,'#c08c58',0);seg(4,'#ecc490',-3);
+  const fx_=800+off,fy=530+pull*11;c.fillStyle=INK;c.fillRect(fx_-8,fy-14,16,28);poly(c,[[fx_-22,fy+8],[fx_+22,fy+8],[fx_,fy+60]],INK);poly(c,[[fx_-15,fy+12],[fx_+15,fy+12],[fx_,fy+50]],'#e8432e');
+  c.fillStyle=INK;c.fillRect(396,106,808,48);const k=(d.pos+100)/200;c.fillStyle=TEAMCOL[0];c.fillRect(402,112,796,36);c.fillStyle=TEAMCOL[1];c.fillRect(1198-796*k,112,796*k,36);c.fillStyle='rgba(255,255,255,.3)';c.fillRect(402,112,796,9);c.fillStyle='#fff';c.fillRect(1198-796*k-4,104,8,52);c.fillStyle=INK;c.fillRect(798,150,4,12);
+  tx(c,'Azul',404,176,24,TEAMCOL[0],'left');tx(c,'Vermelha',1196,176,24,TEAMCOL[1],'right');
+  const ph=(m.t%this.BEAT)/this.BEAT,left=1-ph,near=Math.min(ph,left)*this.BEAT,hit=near<.1;if(hit)glowLo(c,800,270,130,'255,210,100',.9);dot(c,800,270,58,INK);dot(c,800,270,52,hit?'#ffcf4a':'#2f5a41');c.strokeStyle=INK;c.lineWidth=12;c.beginPath();c.arc(800,270,54+left*84,0,7);c.stroke();c.strokeStyle='#fff';c.lineWidth=6;c.stroke();tx(c,'PUXE',800,270,30,hit?'#2a170b':'#fff')}});
